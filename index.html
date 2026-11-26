@@ -1798,7 +1798,8 @@ html { scroll-behavior: auto; }
 .btn-row .cta-btn, .btn-row .ghost-btn { width: 100%; }
 .compare-table .label { width: auto; }
 }
-.logo-v3{height:46px;width:auto;display:block}.logo-v3--footer{height:54px;margin:0 0 16px}.logo{flex-shrink:0}@media(max-width:560px){.site-header .header-cta{padding:6px 12px!important;min-height:0!important;font-size:.8rem!important;line-height:1.2!important}.logo-v3{height:auto;width:134px}.logo-v3--footer{width:200px}}
+.logo-v3{height:46px;width:auto;display:block}.logo-v3--footer{height:54px;margin:0 0 16px}.logo{flex-shrink:0}.nav-desktop a{white-space:nowrap}.site-header .header-cta{white-space:nowrap}@media(min-width:960px) and (max-width:1199px){.logo-v3{height:34px}.nav-desktop{gap:16px}.nav-desktop a{font-size:.85rem}}@media(max-width:560px){.site-header .header-cta{padding:6px 12px!important;min-height:0!important;font-size:.8rem!important;line-height:1.2!important}.logo-v3{height:auto;width:134px}.logo-v3--footer{width:200px}}
+.rx-form{display:grid;gap:14px}.rx-label{display:grid;gap:6px;font-size:.85rem;font-weight:700;color:var(--texto-principal)}.rx-input{min-height:48px;border:1px solid #d5dae1;border-radius:10px;padding:0 14px;font:inherit;font-size:1rem;font-weight:400;color:var(--texto-principal);background:#fff}.rx-input:focus{outline:2px solid var(--dourado);outline-offset:1px;border-color:transparent}.rx-erro{color:#b42318;font-size:.9rem;margin:0}.rx-consent{font-size:.8rem;color:var(--texto-secundario);margin:0}.rx-consent a{color:inherit}
 </style>
 </head>
 <body>
@@ -2085,6 +2086,19 @@ O DEE custa R$ 13.500 quando contratado isoladamente. Na assinatura, está embut
 </div>
 </div>
 
+<div id="rxContato" hidden>
+<h3 class="rx-q">Último passo: para onde enviamos seu parecer?</h3>
+<form id="rxForm" class="rx-form" novalidate>
+<label class="rx-label">Nome<input class="rx-input" name="nome" autocomplete="name" required maxlength="120"></label>
+<label class="rx-label">E-mail<input class="rx-input" name="email" type="email" autocomplete="email" required maxlength="160"></label>
+<label class="rx-label">WhatsApp<input class="rx-input" name="telefone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(11) 99999-9999" required maxlength="30"></label>
+<p class="rx-erro" id="rxErro" hidden></p>
+<button type="submit" class="cta-btn rx-cta" id="rxEnviar">Ver meu resultado</button>
+<p class="rx-consent">Ao enviar, você autoriza a JSE a entrar em contato sobre o Raio-X. Veja a <a href="privacidade.html">Política de Privacidade</a>.</p>
+</form>
+<button type="button" class="rx-back" id="rxContatoVoltar">Voltar</button>
+</div>
+
 <div id="rxResult" hidden>
 <h3 class="rx-result-title">Sua operação tem potencial de captura.</h3>
 <div class="rx-fields">
@@ -2098,7 +2112,7 @@ O DEE custa R$ 13.500 quando contratado isoladamente. Na assinatura, está embut
 <button type="button" class="rx-restart" id="rxRestart">Refazer o Raio-X</button>
 </div>
 </div>
-<p class="rx-note">Nenhum dado é armazenado. O resultado é gerado na tela e não é enviado a nenhum sistema.</p>
+<p class="rx-note">Seus dados são usados só para a JSE entrar em contato sobre o Raio-X. Não compartilhamos com terceiros.</p>
 </div>
 </section>
 
@@ -2357,7 +2371,7 @@ A leitura correta do mês não foi "a conta subiu". Foi: a conta subiu por volum
 <div class="chip">Construtoras</div>
 <div class="chip">Grupos com múltiplas unidades</div>
 </div>
-<p class="segment-note reveal">Ideal para operações com gasto acima de R$ 10.000/mês em energia. Quanto mais unidades, maior o valor do monitoramento contínuo.</p>
+<p class="segment-note reveal">Ideal para operações com gasto acima de R$ 60.000/mês em energia. Quanto mais unidades, maior o valor do monitoramento contínuo.</p>
 </div>
 </section>
 
@@ -2624,6 +2638,34 @@ var bar = document.getElementById('rxBar');
 var count = document.getElementById('rxCount');
 var quiz = document.getElementById('rxQuiz');
 var result = document.getElementById('rxResult');
+var contato = document.getElementById('rxContato');
+var SUPA_URL = 'https://zopyqhlwkgcqqykqamlj.supabase.co';
+var SUPA_KEY = 'sb_publishable_oPZydf_-_e763IgNxN80VA_AmYrIr4V';
+document.getElementById('rxContatoVoltar').addEventListener('click', function () {
+contato.hidden = true; quiz.hidden = false; show(4);
+});
+document.getElementById('rxForm').addEventListener('submit', function (e) {
+e.preventDefault();
+var f = e.target, erro = document.getElementById('rxErro'), btn = document.getElementById('rxEnviar');
+var nome = f.nome.value.trim(), email = f.email.value.trim(), tel = f.telefone.value.trim();
+var msg = '';
+if (nome.length < 2) msg = 'Informe seu nome.';
+else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) msg = 'Informe um e-mail válido.';
+else if (tel.replace(/\D/g, '').length < 10) msg = 'Informe um WhatsApp com DDD.';
+if (msg) { erro.textContent = msg; erro.hidden = false; return; }
+erro.hidden = true;
+btn.disabled = true; btn.textContent = 'Enviando...';
+var fim = function () {
+btn.disabled = false; btn.textContent = 'Ver meu resultado';
+buildResult(); contato.hidden = true; result.hidden = false;
+if (window.gtag) gtag('event', 'generate_lead', { method: 'raio_x' });
+};
+fetch(SUPA_URL + '/rest/v1/leads_site', {
+method: 'POST',
+headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+body: JSON.stringify({ nome: nome, email: email, telefone: tel, setor: answers.setor || null, gasto: answers.gasto || null, unidades: answers.unidades || null, geracao: answers.geracao || null })
+}).then(fim, fim);
+});
 function show(n) {
 step = n;
 steps.forEach(function (s) {
@@ -2679,9 +2721,10 @@ setTimeout(function () {
 if (step < 4) {
 show(step + 1);
 } else {
-buildResult();
 quiz.hidden = true;
-result.hidden = false;
+contato.hidden = false;
+bar.style.width = '100%';
+count.textContent = 'Último passo';
 }
 }, 220);
 });
@@ -2693,6 +2736,7 @@ if (step > 1) show(step - 1);
 });
 });
 document.getElementById('rxRestart').addEventListener('click', function () {
+contato.hidden = true;
 answers = {};
 document.querySelectorAll('#rxQuiz .rx-opt.selected').forEach(function (o) { o.classList.remove('selected'); });
 result.hidden = true;
